@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import dev.librabooks.librabooks.LibraComponents;
 import dev.librabooks.librabooks.LibraConfig;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.WrittenBookItem;
@@ -32,7 +33,7 @@ public class WrittenBookSlimmer implements Slimmer {
         if (content == null) {
             return false;
         }
-        int size = content.title().raw().getString().length();
+        int size = content.title().raw().length();
         for (var page : content.pages()) {
             size += page.raw().getString().length();
         }
@@ -47,8 +48,8 @@ public class WrittenBookSlimmer implements Slimmer {
         ItemStack slim = stack.copy();
         WrittenBookContent content = slim.get(DataComponents.WRITTEN_BOOK_CONTENT);
         slim.remove(DataComponents.WRITTEN_BOOK_CONTENT);
-        if (content != null && !content.title().raw().getString().isEmpty()) {
-            slim.set(DataComponents.CUSTOM_NAME, content.title().raw());
+        if (content != null && !content.title().raw().isEmpty()) {
+            slim.set(DataComponents.CUSTOM_NAME, Component.literal(content.title().raw()));
         }
         slim.set(LibraComponents.LIBRA_ID.get(), id);
         LOGGER.debug("[LibraBooks] 剥离书 {} 正文", id.substring(0, 12));
