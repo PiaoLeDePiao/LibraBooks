@@ -2,10 +2,8 @@ package dev.librabooks.librabooks.slim;
 
 import com.mojang.logging.LogUtils;
 import dev.librabooks.librabooks.store.BookStore;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.Container;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.PlayerEnderChestContainer;
 import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
@@ -20,48 +18,49 @@ import java.util.List;
  */
 public final class SlimService {
 
-    public static final String LIBRA_TAG = "librabooks";
-    public static final String ID_KEY = "id";
-
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final List<Slimmer> SLIMMERS = List.of(new WrittenBookSlimmer(WrittenBookSlimmer.DEFAULT_MIN_SIZE));
 
     private static volatile BookStore store = null;
+    private static volatile HolderLookup.Provider registries = null;
 
     private SlimService() {
     }
 
-    /** 服务端启动时调用（world 目录）。 */
-    public static void init(Path worldDir) {
+    /** 服务端启动时调用（world 目录 + 注册表访问器）。 */
+    public static void init(Path worldDir, HolderLookup.Provider registries) {
         store = new BookStore(worldDir, 64);
+        SlimService.registries = registries;
     }
 
     public static BookStore store() {
         return store;
     }
 
-    public static CompoundTag makeIdTag(String id) {
-        CompoundTag tag = new CompoundTag();
-        tag.putString(ID_KEY, id);
-        return tag;
+    public static HolderLookup.Provider registries() {
+        return registries;
     }
 
     /**
-     * 容器写入分派：玩家侧（背包）补全；共享侧（箱子类）剥离。
+     * 共享容器（SimpleContainer：箱子/漏斗/熔炉等）写入：剥离。
+     * 末影箱与玩家合成格豁免（仅单人同步路径）。
      */
-    public static ItemStack transformForContainer(Container container, ItemStack stack) {
+    public static ItemStack transformOnSharedContainer(SimpleContainer container, ItemStack stack) {
         if (store == null || stack.isEmpty()) {
             return stack;
         }
-        if (container instanceof Inventory) {
-            return hydrate(stack);
+        if (container instanceof PlayerEnderChestContainer || container instanceof TransientCraftingContainer) {
+            return stack;
         }
-        if (container instanceof SimpleContainer
-                && !(container instanceof PlayerEnderChestContainer)
-                && !(container instanceof TransientCraftingContainer)) {
-            return strip(stack);
+        return strip(stack);
+    }
+
+    /** 玩家侧（背包/主副手）写入：补全。 */
+    public static ItemStack transformOnPlayerSide(ItemStack stack) {
+        if (store == null || stack.isEmpty()) {
+            return stack;
         }
-        return stack;
+        return hydrate(stack);
     }
 
     /** 共享路径（掉落物/展示框/雕文书架存入）一律剥离。 */

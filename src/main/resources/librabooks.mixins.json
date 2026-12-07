@@ -4,7 +4,8 @@
   "package": "dev.librabooks.librabooks.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "ContainerMixin",
+    "SimpleContainerMixin",
+    "InventoryMixin",
     "ItemEntityMixin",
     "ItemFrameMixin",
     "ChiseledBookShelfMixin",

@@ -5,22 +5,23 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * 雕文书架：放入剥离、取出补全（书架用私有数组，不走 Container）。
+ * 雕文书架（1.21.1 实现 Container，不走 SimpleContainer）：放入剥离、取出补全。
  */
 @Mixin(ChiseledBookShelfBlockEntity.class)
 public abstract class ChiseledBookShelfMixin {
 
-    @ModifyArg(method = "addBook", at = @At(value = "HEAD"), index = 0)
-    private ItemStack librabooks$stripAdd(ItemStack stack) {
+    @ModifyArg(method = "setItem", at = @At(value = "HEAD"), index = 1)
+    private ItemStack librabooks$stripOnSetItem(int slot, ItemStack stack) {
         return SlimService.stripForShared(stack);
     }
 
-    @Redirect(method = "removeBook", at = @At(value = "RETURN"))
-    private ItemStack librabooks$hydrateRemove(ItemStack original) {
-        return SlimService.hydrateForPlayer(original);
+    @Inject(method = "removeItem", at = @At(value = "RETURN"))
+    private void librabooks$hydrateOnRemoveItem(int slot, int amount, CallbackInfoReturnable<ItemStack> cir) {
+        cir.setReturnValue(SlimService.hydrateForPlayer(cir.getReturnValue()));
     }
 }

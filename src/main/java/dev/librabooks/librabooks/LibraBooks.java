@@ -22,12 +22,13 @@ public class LibraBooks {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     public LibraBooks(IEventBus modEventBus) {
+        LibraComponents.REGISTRAR.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(this::onServerStarted);
         LOGGER.info("[LibraBooks] {} 已加载", MODID);
     }
 
     private void onServerStarted(ServerStartedEvent event) {
         MinecraftServer server = event.getServer();
-        SlimService.init(server.getWorldPath(LevelResource.ROOT));
+        SlimService.init(server.getWorldPath(LevelResource.ROOT), server.registryAccess());
     }
 }
