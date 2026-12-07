@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+issueTrackerURL="https://github.com/PiaoLeDePiao/LibraBooks/issues"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+logoFile=""
+description='''
+LibraBooks: 图书馆专用书瘦身模组。
+written_book 放进容器/雕文书架/展示框/掉落物时，正文被抽出存入随世界存档的外部存储，
+物品只保留标题作者与书 ID 占位；书进入玩家物品栏时按 ID 补全正文。
+服务器与客户端都只加载需要的书本内容，其余书本只渲染不加载。
+'''
+
+[[mods.dependencies]]
+modId="neoforge"
+type="required"
+versionRange="[21.1,)"
+ordering="NONE"
+side="BOTH"
+
+[[mixins]]
+config="librabooks.mixins.json"
