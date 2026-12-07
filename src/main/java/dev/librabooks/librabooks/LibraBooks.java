@@ -1,8 +1,13 @@
 package dev.librabooks.librabooks;
 
 import com.mojang.logging.LogUtils;
+import dev.librabooks.librabooks.slim.SlimService;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import org.slf4j.Logger;
 
 /**
@@ -17,6 +22,12 @@ public class LibraBooks {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     public LibraBooks(IEventBus modEventBus) {
-        LOGGER.info("LibraBooks {} loaded", MODID);
+        NeoForge.EVENT_BUS.addListener(this::onServerStarted);
+        LOGGER.info("[LibraBooks] {} 已加载", MODID);
+    }
+
+    private void onServerStarted(ServerStartedEvent event) {
+        MinecraftServer server = event.getServer();
+        SlimService.init(server.getWorldPath(LevelResource.ROOT));
     }
 }

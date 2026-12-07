@@ -3,7 +3,13 @@
   "minVersion": "0.8.5",
   "package": "dev.librabooks.librabooks.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": [],
+  "mixins": [
+    "ContainerMixin",
+    "ItemEntityMixin",
+    "ItemFrameMixin",
+    "ChiseledBookShelfMixin",
+    "PlayerDropMixin"
+  ],
   "client": [],
   "server": []
 }
