@@ -5,7 +5,6 @@ import dev.librabooks.librabooks.store.BookStore;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.inventory.PlayerEnderChestContainer;
-import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 
@@ -19,7 +18,7 @@ import java.util.List;
 public final class SlimService {
 
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final List<Slimmer> SLIMMERS = List.of(new WrittenBookSlimmer(WrittenBookSlimmer.DEFAULT_MIN_SIZE));
+    private static final List<Slimmer> SLIMMERS = List.of(new WrittenBookSlimmer());
 
     private static volatile BookStore store = null;
     private static volatile HolderLookup.Provider registries = null;
@@ -29,7 +28,7 @@ public final class SlimService {
 
     /** 服务端启动时调用（world 目录 + 注册表访问器）。 */
     public static void init(Path worldDir, HolderLookup.Provider registries) {
-        store = new BookStore(worldDir, 64);
+        store = new BookStore(worldDir);
         SlimService.registries = registries;
     }
 
@@ -43,13 +42,13 @@ public final class SlimService {
 
     /**
      * 共享容器（SimpleContainer：箱子/漏斗/熔炉等）写入：剥离。
-     * 末影箱与玩家合成格豁免（仅单人同步路径）。
+     * 末影箱豁免（仅单人同步路径）。
      */
     public static ItemStack transformOnSharedContainer(SimpleContainer container, ItemStack stack) {
         if (store == null || stack.isEmpty()) {
             return stack;
         }
-        if (container instanceof PlayerEnderChestContainer || container instanceof TransientCraftingContainer) {
+        if (container instanceof PlayerEnderChestContainer) {
             return stack;
         }
         return strip(stack);

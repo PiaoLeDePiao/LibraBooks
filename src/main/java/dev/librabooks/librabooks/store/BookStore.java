@@ -1,9 +1,11 @@
 package dev.librabooks.librabooks.store;
 
 import com.mojang.logging.LogUtils;
+import dev.librabooks.librabooks.LibraConfig;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.Tag;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -19,7 +21,7 @@ import java.util.Map;
 
 /**
  * 书正文外部存储。
- * 条目寻址 = 完整 NBT 的 SHA-256（内容不可变，同书多副本自动去重）。
+ * 条目寻址 = 完整物品 NBT 的 SHA-256（内容不可变，同书多副本自动去重）。
  * 单条目文件 = GZip 压缩 NBT，原子写（tmp + rename）。
  * 目录布局：&lt;world&gt;/data/librabooks/&lt;id[0:2]&gt;/&lt;id[2:]&gt;.nbt
  */
@@ -29,17 +31,15 @@ public class BookStore {
     public static final String DIR_NAME = "librabooks";
 
     private final Path root;
-    private final int maxCache;
     private final LinkedHashMap<String, CompoundTag> cache;
     private final MessageDigest digest;
 
-    public BookStore(Path worldDir, int maxCache) {
+    public BookStore(Path worldDir) {
         this.root = worldDir.resolve("data").resolve(DIR_NAME);
-        this.maxCache = maxCache;
         this.cache = new LinkedHashMap<>(16, 0.75f, true) {
             @Override
             protected boolean removeEldestEntry(Map.Entry<String, CompoundTag> eldest) {
-                return size() > BookStore.this.maxCache;
+                return size() > LibraConfig.LRU_CACHE_SIZE.get();
             }
         };
         try {
@@ -56,14 +56,18 @@ public class BookStore {
     }
 
     /** 存入正文，返回内容寻址 id（已存在则跳过写盘）。 */
-    public String put(CompoundTag fullTag) {
+    public String put(Tag fullTag) {
+        if (!(fullTag instanceof CompoundTag compound)) {
+            LOGGER.warn("[LibraBooks] 非 CompoundTag 正文，跳过");
+            return hash(fullTag);
+        }
         String id = hash(fullTag);
         Path file = fileFor(id);
         if (!Files.exists(file)) {
             Path tmp = file.resolveSibling(file.getFileName().toString() + ".tmp");
             try {
                 Files.createDirectories(file.getParent());
-                NbtIo.writeCompressed(fullTag, tmp);
+                NbtIo.writeCompressed(compound, tmp);
                 try {
                     Files.move(tmp, file, StandardCopyOption.ATOMIC_MOVE);
                 } catch (AtomicMoveNotSupportedException e) {
@@ -110,6 +114,10 @@ public class BookStore {
         }
     }
 
+    public int cacheSize() {
+        return cache.size();
+    }
+
     public Path root() {
         return root;
     }
@@ -118,8 +126,8 @@ public class BookStore {
         return root.resolve(id.substring(0, 2)).resolve(id.substring(2) + ".nbt");
     }
 
-    /** SHA-256(SNBT 字符串)。同内容同哈希，天然去重。 */
-    private String hash(CompoundTag tag) {
+    /** SHA-256(NBT 快照字符串)。同内容同哈希，天然去重。 */
+    private String hash(Tag tag) {
         byte[] bytes = tag.toString().getBytes(StandardCharsets.UTF_8);
         byte[] d = digest.digest(bytes);
         StringBuilder sb = new StringBuilder(64);
